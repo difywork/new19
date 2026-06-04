@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VŠ efektivně – web implementation v129</title>
+  <style>
+    :root {
+      --text: #07111f;
+      --muted: #4a5d76;
+      --blue: #3468f6;
+      --violet: #765eff;
+      --panel: rgba(255,255,255,.78);
+      --line: rgba(82, 104, 160, .12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(87, 132, 255, .08), transparent 26%),
+        radial-gradient(circle at 88% 4%, rgba(142, 112, 255, .13), transparent 28%),
+        linear-gradient(180deg, #fbfcff 0%, #f5f8fe 58%, #eef5fd 100%);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      opacity: .50;
+      background:
+        linear-gradient(rgba(73, 104, 180, .032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(73, 104, 180, .026) 1px, transparent 1px),
+        linear-gradient(135deg, transparent 0 58%, rgba(137, 118, 255, .052) 58% 100%);
+      background-size: 44px 44px, 44px 44px, 100% 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .wrap {
+      width: min(1480px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+
+    .header-shell {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 18px 0 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.62));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .header {
+      min-height: 84px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 32px;
+      padding: 0 24px;
+      border: 1px solid rgba(19, 38, 78, .08);
+      border-radius: 24px;
+      background: rgba(255,255,255,.78);
+      box-shadow: 0 20px 50px rgba(19, 38, 78, .05), inset 0 1px 0 rgba(255,255,255,.92);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      min-width: 286px;
+    }
+
+    .brand img {
+      display: block;
+      width: 238px;
+      height: auto;
+    }
+
+    .nav {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(24px, 2.3vw, 42px);
+    }
+
+    .nav a {
+      position: relative;
+      padding: 12px 0;
+      color: #2f3e57;
+      font-size: .98rem;
+      font-weight: 650;
+      letter-spacing: -.014em;
+    }
+
+    .nav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 4px;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--violet));
+      opacity: 0;
+      transform: scaleX(.6);
+      transition: .18s ease;
+    }
+
+    .nav a:hover::after {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+
+    .header-cta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-btn {
+      min-width: 206px;
+      min-height: 52px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 0 24px;
+      border-radius: 17px;
+      border: 1px solid rgba(37, 58, 108, .10);
+      background: rgba(255,255,255,.82);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.92), 0 8px 24px rgba(15, 23, 42, .04);
+      color: #121d31;
+      font-weight: 740;
+    }
+
+    .header-btn.primary {
+      color: #fff;
+      border-color: rgba(255,255,255,.18);
+      background: linear-gradient(90deg, #5028e6 0%, #6540f1 55%, #8d7bff 100%);
+      box-shadow: 0 16px 36px rgba(92, 67, 240, .22), inset 0 1px 0 rgba(255,255,255,.24);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(34px, 3.5vw, 54px) 0 clamp(70px, 6vw, 96px);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(620px, .98fr) minmax(590px, 1.02fr);
+      align-items: center;
+      gap: clamp(38px, 4vw, 64px);
+    }
+
+    .copy {
+      max-width: 735px;
+    }
+
+    .badge {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(58, 89, 210, .12);
+      background: rgba(255,255,255,.76);
+      box-shadow: 0 10px 24px rgba(58, 89, 210, .06), inset 0 1px 0 rgba(255,255,255,.88);
+      color: #2855da;
+      font-size: .96rem;
+      font-weight: 720;
+    }
+
+    .heading {
+      margin: 28px 0 0;
+      max-width: 720px;
+      color: #081326;
+      font-size: clamp(2.82rem, 3.52vw, 4.18rem);
+      line-height: 1.02;
+      letter-spacing: -.043em;
+      font-weight: 635;
+      text-wrap: balance;
+    }
+
+    .heading .gradient {
+      font-weight: 720;
+      background: linear-gradient(92deg, #3468f6 0%, #5d63ff 48%, #765eff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lead {
+      max-width: 660px;
+      margin: 21px 0 0;
+      color: var(--muted);
+      font-size: 1.005rem;
+      line-height: 1.54;
+      letter-spacing: -.012em;
+    }
+
+    .chips {
+      max-width: 735px;
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px 11px;
+    }
+
+    .break {
+      flex-basis: 100%;
+      height: 0;
+    }
+
+    .chip {
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(108, 126, 166, .17);
+      background: rgba(255,255,255,.74);
+      box-shadow: 0 6px 18px rgba(15,23,42,.03), inset 0 1px 0 rgba(255,255,255,.88);
+      color: #2e3d57;
+      font-size: .815rem;
+      font-weight: 690;
+      white-space: nowrap;
+    }
+
+    .chip i {
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 18px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(245,247,255,.96));
+      box-shadow: inset 0 0 0 1px rgba(103, 92, 255, .18), 0 2px 6px rgba(103,92,255,.10);
+      color: #675cff;
+      font-size: 11px;
+      font-style: normal;
+      font-weight: 800;
+    }
+
+    .cta-row {
+      margin-top: 25px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hero-btn {
+      min-width: 248px;
+      min-height: 56px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 0 28px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: linear-gradient(90deg, #4b23de 0%, #6038ef 54%, #7a69ff 100%);
+      box-shadow: 0 18px 44px rgba(90, 68, 238, .26), inset 0 1px 0 rgba(255,255,255,.22);
+      color: #fff;
+      font-size: 1.02rem;
+      font-weight: 735;
+    }
+
+    .proofbar {
+      width: min(940px, 100%);
+      margin-top: 34px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 11px 18px;
+      border-radius: 22px;
+      border: 1px solid rgba(87, 104, 145, .10);
+      background: rgba(255,255,255,.76);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 14px 34px rgba(15,23,42,.05), inset 0 1px 0 rgba(255,255,255,.9);
+    }
+
+    .proof {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .proof-ico {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(243,246,255,.96));
+      box-shadow: inset 0 0 0 1px rgba(78,99,241,.14), 0 6px 14px rgba(78,99,241,.08);
+      color: #4e63f1;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .proof b {
+      display: block;
+      color: #2a3950;
+      font-size: .81rem;
+      font-weight: 790;
+      line-height: 1.1;
+    }
+
+    .proof small {
+      display: block;
+      margin-top: 3px;
+      color: #6d7b92;
+      font-size: .74rem;
+      font-weight: 620;
+      line-height: 1.1;
+    }
+
+    .visual-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-visual {
+      position: relative;
+      width: min(760px, 100%);
+      padding-bottom: 46px;
+    }
+
+    .hero-image-shell {
+      width: 100%;
+      padding: 10px;
+      border-radius: 34px;
+      border: 1px solid rgba(255,255,255,.74);
+      background: rgba(255,255,255,.58);
+      box-shadow: 0 18px 42px rgba(84, 96, 176, .10), inset 0 1px 0 rgba(255,255,255,.88);
+    }
+
+    .hero-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 26px;
+    }
+
+    .hero-proof-strip {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: min(620px, calc(100% - 112px));
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 15px 22px;
+      border-radius: 22px;
+      border: 1px solid rgba(135,145,199,.16);
+      background: rgba(255,255,255,.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 14px 30px rgba(108, 116, 172, .12), inset 0 1px 0 rgba(255,255,255,.94);
+    }
+
+    .hero-proof-item {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .hero-proof-icon {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(242,245,255,.95));
+      box-shadow: inset 0 0 0 1px rgba(106,88,255,.16), 0 4px 10px rgba(106,88,255,.10);
+      color: #6a58ff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .hero-proof-item b {
+      display: block;
+      color: #33425d;
+      font-size: .82rem;
+      line-height: 1.08;
+      font-weight: 760;
+    }
+
+    .hero-proof-item small {
+      display: block;
+      margin-top: 4px;
+      color: #708097;
+      font-size: .74rem;
+      line-height: 1.08;
+      font-weight: 620;
+    }
+
+    @media (max-width: 1200px) {
+      .header {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding: 18px 22px;
+      }
+
+      .brand,
+      .nav,
+      .header-cta {
+        justify-content: center;
+      }
+
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .copy {
+        max-width: 760px;
+      }
+
+      .heading {
+        max-width: 740px;
+      }
+
+      .hero-visual {
+        width: min(700px, 100%);
+      }
+
+      .proofbar {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .wrap {
+        width: min(100% - 28px, 760px);
+      }
+
+      .nav {
+        flex-wrap: wrap;
+        gap: 14px 20px;
+      }
+
+      .header-btn,
+      .hero-btn {
+        width: 100%;
+        min-width: auto;
+      }
+
+      .header-cta,
+      .cta-row {
+        width: 100%;
+        flex-direction: column;
+      }
+
+      .heading {
+        max-width: 100%;
+        font-size: clamp(2.36rem, 8.8vw, 3.55rem);
+        line-height: 1.01;
+        font-weight: 650;
+      }
+
+      .lead {
+        font-size: .96rem;
+      }
+
+      .hero-visual {
+        padding-bottom: 0;
+      }
+
+      .hero-image-shell {
+        padding: 8px;
+        border-radius: 26px;
+      }
+
+      .hero-image {
+        border-radius: 20px;
+      }
+
+      .hero-proof-strip {
+        position: static;
+        transform: none;
+        width: 100%;
+        margin-top: 14px;
+        grid-template-columns: 1fr;
+        padding: 14px 16px;
+      }
+
+      .proofbar {
+        grid-template-columns: 1fr;
+      }
+    }
+  
+    /* v128: actual web implementation with the raw unframed hero image */
+    .hero-visual {
+      width: min(782px, 100%);
+      padding-bottom: 54px;
+    }
+
+    .hero-visual::before {
+      content: "";
+      position: absolute;
+      inset: -20px -20px 34px -20px;
+      z-index: -1;
+      border-radius: 46px;
+      background:
+        radial-gradient(circle at 88% 14%, rgba(132,106,255,.16), transparent 34%),
+        linear-gradient(135deg, rgba(255,255,255,.30), rgba(238,242,255,.16) 42%, rgba(220,214,255,.20));
+      opacity: .86;
+    }
+
+    .hero-image-shell {
+      padding: 12px;
+      border-radius: 40px;
+      border: 1px solid rgba(255,255,255,.78);
+      background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.42));
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.94),
+        0 22px 54px rgba(82,94,176,.12),
+        0 6px 18px rgba(15,23,42,.035);
+      overflow: hidden;
+    }
+
+    .hero-image {
+      border-radius: 30px;
+      box-shadow: none;
+    }
+
+    .hero-proof-strip {
+      bottom: 10px;
+      width: min(635px, calc(100% - 124px));
+      padding: 15px 22px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,.90), rgba(255,255,255,.80));
+      box-shadow:
+        0 16px 34px rgba(93,102,171,.14),
+        inset 0 1px 0 rgba(255,255,255,.96);
+    }
+
+    @media (max-width: 1200px) {
+      .hero-visual {
+        width: min(720px, 100%);
+      }
+
+      .hero-proof-strip {
+        width: min(610px, calc(100% - 72px));
+      }
+    }
+
+  
+    /* v129: approved composed hero visual as a single asset, no duplicated frame layers */
+    .hero-grid {
+      grid-template-columns: minmax(620px, .98fr) minmax(650px, 1.02fr);
+      align-items: center;
+      gap: clamp(38px, 4vw, 64px);
+    }
+
+    .visual-col {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      min-height: auto !important;
+      padding-top: 0 !important;
+    }
+
+    .hero-visual {
+      position: relative;
+      width: min(790px, 100%);
+      padding-bottom: 0 !important;
+      isolation: auto;
+    }
+
+    .hero-visual::before {
+      content: none !important;
+      display: none !important;
+    }
+
+    .hero-image-shell {
+      width: 100%;
+      padding: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      overflow: visible !important;
+    }
+
+    .hero-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    .hero-proof-strip {
+      display: none !important;
+    }
+
+    @media (max-width: 1200px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-visual {
+        width: min(820px, 100%);
+      }
+    }
+
+    @media (max-width: 860px) {
+      .hero-visual {
+        width: 100%;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <header class="header-shell">
+    <div class="wrap header">
+      <a class="brand" href="#" aria-label="VŠ efektivně domů">
+        <img src="./assets/logo.png" alt="VŠ efektivně">
+      </a>
+      <nav class="nav" aria-label="Hlavní navigace">
+        <a href="#">O autorovi</a>
+        <a href="#">Kontakt</a>
+        <a href="#">Balíčky</a>
+        <a href="#">Články</a>
+        <a href="#">Obchodní podmínky</a>
+      </nav>
+      <div class="header-cta">
+        <a class="header-btn primary" href="#"><span>Prozkoumat balíčky</span><span aria-hidden="true">›</span></a>
+        <a class="header-btn" href="#"><span>Prozkoumat články</span><span aria-hidden="true">›</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="copy">
+          <div class="badge">✧ Praktické balíčky pro vysokoškoláky</div>
+
+          <h1 class="heading">Dopište závěrečnou práci <span class="gradient">bez nervů.</span> S&nbsp;člověkem, kterému jich prošla rukama tisícovka.</h1>
+
+          <p class="lead">Získejte praktické materiály, metodickou oporu a kontrolní postupy od akademika, který ví, co vedoucí a komise skutečně hodnotí. Ne obecné rady z internetu, ale strukturu, kterou můžete použít hned.</p>
+
+          <div class="chips" aria-label="Oblasti podpory">
+            <span class="chip"><i>↶</i>Cíle práce</span>
+            <span class="chip"><i>▣</i>Metodika</span>
+            <span class="chip"><i>⇱</i>Sběr dat</span>
+            <span class="chip"><i>✦</i>Práce s AI</span>
+            <span class="chip"><i>✣</i>Analytická část</span>
+            <span class="break" aria-hidden="true"></span>
+            <span class="chip"><i>⟐</i>Rešerše</span>
+            <span class="chip"><i>◌</i>Výzkumné metody</span>
+            <span class="chip"><i>◔</i>Obhajoba</span>
+          </div>
+
+          <div class="cta-row">
+            <a class="hero-btn" href="#"><span>Prozkoumat balíčky</span><span aria-hidden="true">›</span></a>
+          </div>
+
+          <div class="proofbar">
+            <div class="proof"><span class="proof-ico">✦</span><span><b>Tvořeno akademikem</b><small>Praxe z výuky i komisí</small></span></div>
+            <div class="proof"><span class="proof-ico">✓</span><span><b>Okamžitě použitelné</b><small>Šablony, checklisty, příklady</small></span></div>
+            <div class="proof"><span class="proof-ico">◷</span><span><b>Šetří čas a stres</b><small>Jasný postup krok za krokem</small></span></div>
+            <div class="proof"><span class="proof-ico">↻</span><span><b>Pravidelně aktualizováno</b><small>Podle metodik a trendů</small></span></div>
+          </div>
+        </div>
+
+        <div class="visual-col">
+          <div class="hero-visual">
+            <div class="hero-image-shell">
+              <img class="hero-image" src="./assets/hero.png" alt="Student při psaní závěrečné práce s metodickou podporou">
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
